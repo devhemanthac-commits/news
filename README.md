@@ -23,7 +23,7 @@ The Guardian World · 2027-01-01
 ### [‘Completely and totally inappropriate’: Taipans NBL coach facing ban after foul-mouthed rant at official](https://www.theguardian.com/sport/2027/jan/01/completely-and-totally-inappropriate-taipans-nbl-coach-facing-ban-after-foul-mouthed-rant-at-official)
 The Guardian World · 2027-01-01
 
-*Initial headlines from publisher RSS feeds. Daily AI summaries will replace this section after `OPENAI_API_KEY` is configured.*
+*Initial headlines from publisher RSS feeds. Daily AI summaries will replace this section after `OPENROUTER_API_KEY` is configured.*
 
 <!-- NEWS-DIGEST:END -->
 
