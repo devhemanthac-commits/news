@@ -53,10 +53,10 @@ class DigestTests(unittest.TestCase):
         self.assertNotIn(d.END, result)
         self.assertIn(r"\*\*not bold\*\*", result)
 
-    def mock_response(self, stories, status="completed"):
-        return json.dumps({"status": status, "output": [{"type": "message", "content": [{"type": "output_text", "text": json.dumps({"stories": stories})}]}]}).encode()
+    def mock_response(self, stories, finish_reason="stop"):
+        return json.dumps({"choices": [{"finish_reason": finish_reason, "message": {"role": "assistant", "content": json.dumps({"stories": stories}), "reasoning_details": [{"type": "placeholder"}]}}]}).encode()
 
-    @patch.dict("os.environ", {"OPENAI_API_KEY": "test"})
+    @patch.dict("os.environ", {"OPENROUTER_API_KEY": "test"})
     def test_ai_validates_story_identity_and_completeness(self):
         article = d.parse_feed(RSS, "S")[0]
         good = {"id": article["id"], "summary": "Some news."}
@@ -66,9 +66,46 @@ class DigestTests(unittest.TestCase):
                     d.summarize([article], "model")
         with patch.object(d, "request_bytes", return_value=self.mock_response([good])):
             self.assertEqual(d.summarize([article], "model"), {article["id"]: "Some news."})
-        with patch.object(d, "request_bytes", return_value=self.mock_response([good], "incomplete")):
+        with patch.object(d, "request_bytes", return_value=self.mock_response([good], "length")):
             with self.assertRaises(ValueError):
                 d.summarize([article], "model")
+
+    @patch.dict("os.environ", {"OPENROUTER_API_KEY": "test"})
+    def test_openrouter_request_and_final_content(self):
+        article = d.parse_feed(RSS, "S")[0]
+        good = {"id": article["id"], "summary": "Some news."}
+        with patch.object(d, "request_bytes", return_value=self.mock_response([good])) as request:
+            result = d.summarize([article], d.DEFAULT_MODEL)
+        url, payload, key = request.call_args.args
+        self.assertEqual(url, "https://openrouter.ai/api/v1/chat/completions")
+        self.assertEqual(payload["model"], "google/gemma-4-26b-a4b-it:free")
+        self.assertEqual(key, "test")
+        self.assertEqual(payload["response_format"]["type"], "json_schema")
+        self.assertEqual(json.loads(payload["messages"][1]["content"]), [article])
+        self.assertEqual(result, {article["id"]: "Some news."})
+
+    @patch.dict("os.environ", {"OPENROUTER_API_KEY": "test"})
+    def test_openrouter_errors_refusals_and_malformed_content(self):
+        article = d.parse_feed(RSS, "S")[0]
+        responses = [
+            {"error": {"message": "Provider error"}},
+            {"choices": []},
+            {"choices": [{"finish_reason": "stop", "message": {"refusal": "Unavailable", "content": None}}]},
+            {"choices": [{"finish_reason": "stop", "message": {"content": "invalid JSON"}}]},
+            {"choices": [{"finish_reason": "stop", "message": {"content": '{"stories": {}}'}}]},
+            {"choices": [{"finish_reason": "stop", "message": {"content": '{"stories": [null]}'}}]},
+        ]
+        for response in responses:
+            with self.subTest(response=response), patch.object(d, "request_bytes", return_value=json.dumps(response).encode()):
+                with self.assertRaises(ValueError):
+                    d.summarize([article], d.DEFAULT_MODEL)
+
+    @patch.dict("os.environ", {}, clear=True)
+    def test_missing_openrouter_key_does_not_make_api_call(self):
+        with patch.object(d, "request_bytes") as request:
+            with self.assertRaisesRegex(ValueError, "OPENROUTER_API_KEY"):
+                d.summarize(d.parse_feed(RSS, "S"), d.DEFAULT_MODEL)
+            request.assert_not_called()
 
     def run_main(self, feed_result=None, failure=None, fetch_only=False):
         with tempfile.TemporaryDirectory() as tmp:

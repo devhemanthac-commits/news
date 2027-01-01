@@ -14,6 +14,6 @@ Your daily news briefing, organized by category. Open a branch below to read its
 
 **Scheduled refresh:** daily at 06:17 UTC through [GitHub Actions](https://github.com/devhemanthac-commits/news/actions/workflows/daily-news.yml). GitHub may delay scheduled runs. Each category README shows its last successful update.
 
-The workflow reads category RSS feeds, selects up to five recent unique headlines, summarizes them with AI, and commits updates to the corresponding branch. This page stays an index; category digests live in their branches.
+The workflow reads category RSS feeds, selects up to five recent unique headlines, summarizes them with Gemma 4 26B A4B via OpenRouter, and commits updates to the corresponding branch. This page stays an index; category digests live in their branches.
 
-**Activation:** add the `OPENAI_API_KEY` repository secret, then run **Actions → Daily category news → Run workflow**. See [SETUP.md](SETUP.md) for configuration and troubleshooting.
+**Activation:** add the `OPENROUTER_API_KEY` repository secret, then run **Actions → Daily category news → Run workflow**. See [SETUP.md](SETUP.md) for configuration and troubleshooting.

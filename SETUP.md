@@ -2,7 +2,7 @@
 
 ## Activate
 
-1. Open [repository Actions secrets](https://github.com/devhemanthac-commits/news/settings/secrets/actions) and add a repository secret named `OPENAI_API_KEY` using a funded [OpenAI API key](https://platform.openai.com/api-keys). API usage is billed separately from ChatGPT. Never commit the key.
+1. Open [repository Actions secrets](https://github.com/devhemanthac-commits/news/settings/secrets/actions) and add a repository secret named `OPENROUTER_API_KEY` using your [OpenRouter API key](https://openrouter.ai/settings/keys). Never commit the key.
 2. Open [Daily category news](https://github.com/devhemanthac-commits/news/actions/workflows/daily-news.yml), choose **Run workflow**, and select `main`.
 3. Confirm that each category job commits its updated README. Daily runs then happen automatically at 06:17 UTC; your laptop can be off.
 
@@ -26,7 +26,9 @@ Edit RSS/Atom feed URLs, `max_articles` (1–20), `max_age_hours` (1–168), or 
 
 The default is five stories per category from the last 36 hours. Stock market news uses a 96-hour window to accommodate weekends. That branch contains market reporting, not live prices or investment advice.
 
-The default AI model is `gpt-6.1-terra`. Set an `OPENAI_MODEL` Actions repository variable to override it for all categories, or change `model` in individual configs. The model must support the [Responses API and structured outputs](https://developers.openai.com/api/docs/guides/structured-outputs). There is one AI request per category with fresh news, with up to three attempts for transient HTTP failures. Review provider usage and Actions quotas in your accounts.
+The default AI model is `google/gemma-4-26b-a4b-it:free` via OpenRouter. Set an `OPENROUTER_MODEL` Actions repository variable to override it for all categories, or change `model` in individual configs. The model must support OpenRouter Chat Completions with JSON Schema output. There is one AI request per category with fresh news, with up to three attempts for transient HTTP failures. Review provider usage and Actions quotas in your accounts.
+
+The model is the [free Gemma 4 26B A4B variant](https://openrouter.ai/google/gemma-4-26b-a4b-it:free). Free endpoint availability and [OpenRouter rate limits](https://openrouter.ai/docs/api/reference/limits) apply; a quota or capacity failure preserves the previous digest. No fallback model is configured. Each category is a single independent conversation with reasoning enabled; only the final summary content is parsed and published. Reasoning fields are never printed or written to README files.
 
 Change `cron: '17 6 * * *'` in `.github/workflows/daily-news.yml` to adjust the UTC time. GitHub schedules run on the default branch, may be delayed, and may be disabled after 60 days of inactivity in public repositories. Bot commits to category branches do not change this GitHub rule. See [GitHub scheduling documentation](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule).
 
@@ -49,4 +51,4 @@ python -m unittest discover -s tests -p "test_news_digest.py" -v
 python scripts/news_digest.py --config configs/tech.json --readme path/to/category/README.md --fetch-only
 ```
 
-`--fetch-only` makes no AI calls and changes no files. For a complete local update, export `OPENAI_API_KEY` and omit `--fetch-only`. Use a category README with valid markers, rather than the index README on main.
+`--fetch-only` makes no AI calls and changes no files. For a complete local update, export `OPENROUTER_API_KEY` and omit `--fetch-only`. Use a category README with valid markers, rather than the index README on main.
