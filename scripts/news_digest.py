@@ -141,10 +141,6 @@ def summarize(articles: list[dict], model: str) -> dict[str, str]:
     key = os.environ.get("OPENROUTER_API_KEY")
     if not key:
         raise ValueError("Set the OPENROUTER_API_KEY repository secret before running the digest")
-    schema = {"type": "object", "properties": {"stories": {"type": "array", "items": {
-        "type": "object", "properties": {"id": {"type": "string"}, "summary": {"type": "string"}},
-        "required": ["id", "summary"], "additionalProperties": False}}},
-        "required": ["stories"], "additionalProperties": False}
     payload = {
         "model": model, "max_tokens": 6000,
         "messages": [
@@ -153,7 +149,9 @@ def summarize(articles: list[dict], model: str) -> dict[str, str]:
         ],
         "reasoning": {"enabled": True, "exclude": True},
         "provider": {"require_parameters": True},
-        "response_format": {"type": "json_schema", "json_schema": {"name": "news_digest", "strict": True, "schema": schema}},
+        # This free endpoint supports JSON mode, not strict JSON Schema routing.
+        # Validate the exact story structure and IDs locally below.
+        "response_format": {"type": "json_object"},
     }
     response = json.loads(request_bytes("https://openrouter.ai/api/v1/chat/completions", payload, key))
     if not isinstance(response, dict) or response.get("error"):

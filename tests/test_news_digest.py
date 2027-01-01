@@ -82,7 +82,7 @@ class DigestTests(unittest.TestCase):
         self.assertEqual(url, "https://openrouter.ai/api/v1/chat/completions")
         self.assertEqual(payload["model"], "google/gemma-4-26b-a4b-it:free")
         self.assertEqual(key, "test")
-        self.assertEqual(payload["response_format"]["type"], "json_schema")
+        self.assertEqual(payload["response_format"]["type"], "json_object")
         self.assertEqual(json.loads(payload["messages"][1]["content"]), [article])
         self.assertEqual(result, {article["id"]: "Some news."})
 
