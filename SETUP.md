@@ -6,6 +6,8 @@
 2. Open [Daily category news](https://github.com/devhemanthac-commits/news/actions/workflows/daily-news.yml), choose **Run workflow**, and select `main`.
 3. Confirm that each category job commits its updated README. Daily runs then happen automatically at 06:17 UTC; your laptop can be off.
 
+For a no-cost connectivity check before adding a key, select **fetch_only** in the manual run form. This checks every branch, runs the tests, and fetches recent feeds without calling AI or making commits. Leave it unchecked to generate summaries; scheduled runs always generate summaries.
+
 The schedule and generator live on `main`. The workflow checks out the latest generator from `main`, then updates each category branch independently. Keep code/configuration edits on `main`; no copying code into category branches is needed.
 
 ## Categories and settings

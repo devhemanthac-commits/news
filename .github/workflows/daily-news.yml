@@ -4,6 +4,11 @@ on:
   schedule:
     - cron: '17 6 * * *'
   workflow_dispatch:
+    inputs:
+      fetch_only:
+        description: Check feeds and branches without AI calls or commits
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -44,8 +49,15 @@ jobs:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           OPENAI_MODEL: ${{ vars.OPENAI_MODEL }}
           CATEGORY: ${{ matrix.category }}
-        run: python source/scripts/news_digest.py --config "source/configs/$CATEGORY.json" --readme publish/README.md
+          FETCH_ONLY: ${{ inputs.fetch_only || false }}
+        run: |
+          args=()
+          if [ "$FETCH_ONLY" = "true" ]; then
+            args+=(--fetch-only)
+          fi
+          python source/scripts/news_digest.py --config "source/configs/$CATEGORY.json" --readme publish/README.md "${args[@]}"
       - name: Commit category README
+        if: ${{ !inputs.fetch_only }}
         working-directory: publish
         env:
           CATEGORY: ${{ matrix.category }}
