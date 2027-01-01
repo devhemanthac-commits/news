@@ -56,9 +56,20 @@ def request_bytes(url: str, payload: dict | None = None, key: str | None = None)
                     raise ValueError("Response exceeds 4 MB limit")
                 return body
         except HTTPError as exc:
-            # Never include response bodies or request headers in logs.
+            # Report only the API's short error message, never headers or metadata.
+            detail = ""
+            if key and urlsplit(url).hostname == "openrouter.ai":
+                try:
+                    error = json.loads(exc.read(16_384)).get("error", {})
+                    message = error.get("message", "") if isinstance(error, dict) else ""
+                    if isinstance(message, str):
+                        message = message.replace(key, "[redacted]")
+                        message = re.sub(r"sk-or-[A-Za-z0-9_-]+", "[redacted]", message)
+                        detail = ": " + clean(message, 300) if message else ""
+                except (ValueError, AttributeError):
+                    pass
             if exc.code not in (429, 500, 502, 503, 504) or attempt == 2:
-                raise RuntimeError(f"HTTP request failed (status {exc.code})") from None
+                raise RuntimeError(f"HTTP request failed (status {exc.code}){detail}") from None
         except (URLError, TimeoutError):
             if attempt == 2:
                 raise RuntimeError("Network request failed after three attempts") from None

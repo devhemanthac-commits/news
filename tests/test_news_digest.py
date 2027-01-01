@@ -1,10 +1,12 @@
 import importlib.util
 import json
+import io
 from datetime import datetime, timezone
 from pathlib import Path
 import tempfile
 import unittest
 from unittest.mock import patch
+from urllib.error import HTTPError
 
 spec = importlib.util.spec_from_file_location("digest", Path(__file__).resolve().parents[1] / "scripts/news_digest.py")
 d = importlib.util.module_from_spec(spec)
@@ -106,6 +108,16 @@ class DigestTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "OPENROUTER_API_KEY"):
                 d.summarize(d.parse_feed(RSS, "S"), d.DEFAULT_MODEL)
             request.assert_not_called()
+
+    def test_openrouter_http_error_explains_failure_without_credentials(self):
+        body = json.dumps({"error": {"message": "No endpoints for sk-or-v1-test-secret", "metadata": {"private": "hidden"}}}).encode()
+        error = HTTPError("https://openrouter.ai/api/v1/chat/completions", 404, "Not Found", {}, io.BytesIO(body))
+        with patch.object(d, "urlopen", side_effect=error):
+            with self.assertRaises(RuntimeError) as result:
+                d.request_bytes(error.url, {"model": d.DEFAULT_MODEL}, "sk-or-v1-test-secret")
+        self.assertIn("No endpoints", str(result.exception))
+        self.assertNotIn("test-secret", str(result.exception))
+        self.assertNotIn("hidden", str(result.exception))
 
     def run_main(self, feed_result=None, failure=None, fetch_only=False):
         with tempfile.TemporaryDirectory() as tmp:
