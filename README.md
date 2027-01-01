@@ -23,7 +23,7 @@ BBC Science · 2026-12-31
 ### [Watch: Rose Parade volunteers react to historic postponement due to weather](https://www.bbc.co.uk/news/videos/cqj99eprpv42o?at_medium=RSS&at_campaign=rss)
 BBC Science · 2026-12-31
 
-*Initial headlines from publisher RSS feeds. Daily AI summaries will replace this section after `OPENAI_API_KEY` is configured.*
+*Initial headlines from publisher RSS feeds. Daily AI summaries will replace this section after `OPENROUTER_API_KEY` is configured.*
 
 <!-- NEWS-DIGEST:END -->
 
