@@ -23,7 +23,7 @@ BBC Technology · 2026-12-31
 ### [Do drummers face higher death risk? An analysis of the Spinal Tap curse](https://arstechnica.com/science/2026/12/do-drummers-face-higher-death-risk-an-analysis-of-the-spinal-tap-curse/)
 Ars Technica · 2026-12-30
 
-*Initial headlines from publisher RSS feeds. Daily AI summaries will replace this section after `OPENAI_API_KEY` is configured.*
+*Initial headlines from publisher RSS feeds. Daily AI summaries will replace this section after `OPENROUTER_API_KEY` is configured.*
 
 <!-- NEWS-DIGEST:END -->
 
