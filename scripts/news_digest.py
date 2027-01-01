@@ -49,6 +49,7 @@ def request_bytes(url: str, payload: dict | None = None, key: str | None = None)
         data = json.dumps(payload).encode()
         headers["Content-Type"] = "application/json"
     for attempt in range(3):
+        retry_delay = 2 ** attempt
         try:
             with urlopen(Request(url, data=data, headers=headers), timeout=120 if payload else 45) as response:
                 body = response.read(4_000_001)
@@ -56,24 +57,40 @@ def request_bytes(url: str, payload: dict | None = None, key: str | None = None)
                     raise ValueError("Response exceeds 4 MB limit")
                 return body
         except HTTPError as exc:
-            # Report only the API's short error message, never headers or metadata.
+            # Report only short error messages, never headers or full bodies.
             detail = ""
             if key and urlsplit(url).hostname == "openrouter.ai":
                 try:
                     error = json.loads(exc.read(16_384)).get("error", {})
                     message = error.get("message", "") if isinstance(error, dict) else ""
+                    metadata = error.get("metadata", {}) if isinstance(error, dict) else {}
+                    raw = metadata.get("raw") if isinstance(metadata, dict) else None
+                    if isinstance(raw, str):
+                        try:
+                            provider_error = json.loads(raw).get("error", {})
+                            provider_message = provider_error.get("message") if isinstance(provider_error, dict) else None
+                            if isinstance(provider_message, str) and isinstance(message, str):
+                                message += "; " + provider_message
+                        except (ValueError, AttributeError):
+                            pass
                     if isinstance(message, str):
                         message = message.replace(key, "[redacted]")
                         message = re.sub(r"sk-or-[A-Za-z0-9_-]+", "[redacted]", message)
                         detail = ": " + clean(message, 300) if message else ""
                 except (ValueError, AttributeError):
                     pass
+            if exc.code == 429:
+                retry_delay = 30 * (attempt + 1)
+                try:
+                    retry_delay = min(60, max(30, float(exc.headers.get("Retry-After", retry_delay))))
+                except (TypeError, ValueError, AttributeError):
+                    pass
             if exc.code not in (429, 500, 502, 503, 504) or attempt == 2:
                 raise RuntimeError(f"HTTP request failed (status {exc.code}){detail}") from None
         except (URLError, TimeoutError):
             if attempt == 2:
                 raise RuntimeError("Network request failed after three attempts") from None
-        time.sleep(2 ** attempt)
+        time.sleep(retry_delay)
     raise RuntimeError("Request failed")
 
 

@@ -119,6 +119,13 @@ class DigestTests(unittest.TestCase):
         self.assertNotIn("test-secret", str(result.exception))
         self.assertNotIn("hidden", str(result.exception))
 
+    def test_rate_limits_wait_before_retrying(self):
+        errors = [HTTPError("https://example.com", 429, "Rate limited", {"Retry-After": "35"}, None) for _ in range(3)]
+        with patch.object(d, "urlopen", side_effect=errors), patch.object(d.time, "sleep") as sleep:
+            with self.assertRaisesRegex(RuntimeError, "429"):
+                d.request_bytes("https://example.com")
+        self.assertEqual([call.args[0] for call in sleep.call_args_list], [35, 35])
+
     def run_main(self, feed_result=None, failure=None, fetch_only=False):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

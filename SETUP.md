@@ -8,6 +8,8 @@
 
 For a no-cost connectivity check before adding a key, select **fetch_only** in the manual run form. This checks every branch, runs the tests, and fetches recent feeds without calling AI or making commits. Leave it unchecked to generate summaries; scheduled runs always generate summaries.
 
+The manual **category** selector can refresh one branch; leave it set to **all** to refresh every branch. Scheduled runs always include all seven. Category jobs run one at a time to reduce pressure on the free endpoint. HTTP 429 errors are retried after 30–60 seconds, respecting numeric `Retry-After` headers within that range, for up to three attempts. Exhausted daily quotas or unavailable upstream capacity still require waiting for the provider to recover; existing news stays intact.
+
 The schedule and generator live on `main`. The workflow checks out the latest generator from `main`, then updates each category branch independently. Keep code/configuration edits on `main`; no copying code into category branches is needed.
 
 ## Categories and settings

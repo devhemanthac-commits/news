@@ -9,6 +9,11 @@ on:
         description: Check feeds and branches without AI calls or commits
         type: boolean
         default: false
+      category:
+        description: Category to refresh (scheduled runs refresh all)
+        type: choice
+        default: all
+        options: [all, general, stock-market, tech, business, science, sports, health]
 
 permissions:
   contents: write
@@ -24,9 +29,9 @@ jobs:
     timeout-minutes: 10
     strategy:
       fail-fast: false
-      max-parallel: 3
+      max-parallel: 1
       matrix:
-        category: [general, stock-market, tech, business, science, sports, health]
+        category: ${{ fromJSON(inputs.category != '' && inputs.category != 'all' && format('[{0}]', toJSON(inputs.category)) || '["general", "stock-market", "tech", "business", "science", "sports", "health"]') }}
     steps:
       - name: Check out generator from main
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
