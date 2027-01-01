@@ -23,7 +23,7 @@ CNBC Markets · 2026-12-31
 ### [Copper prices jump the most since July 2025 after Trump’s 15% tariff](https://www.cnbc.com/2026/12/31/copper-prices-trump-tariff.html)
 CNBC Markets · 2026-12-31
 
-*Initial headlines from publisher RSS feeds. Daily AI summaries will replace this section after `OPENAI_API_KEY` is configured.*
+*Initial headlines from publisher RSS feeds. Daily AI summaries will replace this section after `OPENROUTER_API_KEY` is configured.*
 
 <!-- NEWS-DIGEST:END -->
 
