@@ -1,0 +1,63 @@
+name: Daily category news
+
+on:
+  schedule:
+    - cron: '17 6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: daily-category-news
+  cancel-in-progress: false
+
+jobs:
+  update:
+    if: github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        category: [general, stock-market, tech, business, science, sports, health]
+    steps:
+      - name: Check out generator from main
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          path: source
+          persist-credentials: false
+      - name: Check out category branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ matrix.category }}
+          path: publish
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: '3.13'
+      - name: Verify generator
+        run: python -m unittest discover -s source/tests -p 'test_news_digest.py' -v
+      - name: Fetch and summarize category news
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          OPENAI_MODEL: ${{ vars.OPENAI_MODEL }}
+          CATEGORY: ${{ matrix.category }}
+        run: python source/scripts/news_digest.py --config "source/configs/$CATEGORY.json" --readme publish/README.md
+      - name: Commit category README
+        working-directory: publish
+        env:
+          CATEGORY: ${{ matrix.category }}
+        run: |
+          set -euo pipefail
+          git add -- README.md
+          if git diff --cached --quiet; then
+            echo "No news changes to commit."
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "docs: refresh $CATEGORY news digest"
+          git pull --rebase origin "$CATEGORY"
+          git push origin "HEAD:$CATEGORY"

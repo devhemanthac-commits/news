@@ -1,0 +1,16 @@
+{
+  "model": "gpt-6.1-terra",
+  "max_articles": 5,
+  "max_age_hours": 36,
+  "keywords": [],
+  "feeds": [
+    {
+      "name": "BBC Science",
+      "url": "https://feeds.bbci.co.uk/news/science_and_environment/rss.xml"
+    },
+    {
+      "name": "The Guardian Science",
+      "url": "https://www.theguardian.com/science/rss"
+    }
+  ]
+}

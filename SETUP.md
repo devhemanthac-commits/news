@@ -1,0 +1,50 @@
+# Daily category news setup
+
+## Activate
+
+1. Open [repository Actions secrets](https://github.com/devhemanthac-commits/news/settings/secrets/actions) and add a repository secret named `OPENAI_API_KEY` using a funded [OpenAI API key](https://platform.openai.com/api-keys). API usage is billed separately from ChatGPT. Never commit the key.
+2. Open [Daily category news](https://github.com/devhemanthac-commits/news/actions/workflows/daily-news.yml), choose **Run workflow**, and select `main`.
+3. Confirm that each category job commits its updated README. Daily runs then happen automatically at 06:17 UTC; your laptop can be off.
+
+The schedule and generator live on `main`. The workflow checks out the latest generator from `main`, then updates each category branch independently. Keep code/configuration edits on `main`; no copying code into category branches is needed.
+
+## Categories and settings
+
+| Config file on main | Published branch |
+| --- | --- |
+| `configs/general.json` | `general` |
+| `configs/stock-market.json` | `stock-market` |
+| `configs/tech.json` | `tech` |
+| `configs/business.json` | `business` |
+| `configs/science.json` | `science` |
+| `configs/sports.json` | `sports` |
+| `configs/health.json` | `health` |
+
+Edit RSS/Atom feed URLs, `max_articles` (1–20), `max_age_hours` (1–168), or `keywords` in each config. Empty keywords include all news in those category feeds. Otherwise, stories must contain at least one keyword in their headline or excerpt. Selection uses recency and deduplicates exact URLs and normalized titles; differently titled reports of the same event may still appear.
+
+The default is five stories per category from the last 36 hours. Stock market news uses a 96-hour window to accommodate weekends. That branch contains market reporting, not live prices or investment advice.
+
+The default AI model is `gpt-6.1-terra`. Set an `OPENAI_MODEL` Actions repository variable to override it for all categories, or change `model` in individual configs. The model must support the [Responses API and structured outputs](https://developers.openai.com/api/docs/guides/structured-outputs). There is one AI request per category with fresh news, with up to three attempts for transient HTTP failures. Review provider usage and Actions quotas in your accounts.
+
+Change `cron: '17 6 * * *'` in `.github/workflows/daily-news.yml` to adjust the UTC time. GitHub schedules run on the default branch, may be delayed, and may be disabled after 60 days of inactivity in public repositories. Bot commits to category branches do not change this GitHub rule. See [GitHub scheduling documentation](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule).
+
+To add a category: create its branch with a README containing exactly one digest marker pair, add a config file on main, add its branch name to the workflow matrix, and link it from the main README. Branch names cannot contain spaces.
+
+## Reliability
+
+Only content between `<!-- NEWS-DIGEST:START -->` and `<!-- NEWS-DIGEST:END -->` is replaced. RSS excerpts are untrusted data; AI is asked to paraphrase them without inventing facts. Story IDs and summary completeness are checked, text is escaped, and source links come from feeds. Updates are atomic.
+
+An unavailable feed is skipped with a warning. If every feed fails, the AI request fails, or README markers are malformed, that category job fails and its previous README stays unchanged. Other categories continue. If no recent matching news is available, no update is made. An unchanged digest produces no commit. Summaries describe feed headlines and excerpts, not full-article analysis.
+
+The workflow uses the built-in GitHub token with `contents: write`. Organization policies and branch protection must permit writes to category branches; the workflow does not bypass protections. It rebases before pushing to preserve intervening commits and fails on conflicts. It runs only on schedule or manual dispatch, avoiding recursive runs.
+
+## Local checks
+
+Python 3.11+ is required; no external packages are needed.
+
+```shell
+python -m unittest discover -s tests -p "test_news_digest.py" -v
+python scripts/news_digest.py --config configs/tech.json --readme path/to/category/README.md --fetch-only
+```
+
+`--fetch-only` makes no AI calls and changes no files. For a complete local update, export `OPENAI_API_KEY` and omit `--fetch-only`. Use a category README with valid markers, rather than the index README on main.
