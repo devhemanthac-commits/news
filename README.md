@@ -23,7 +23,7 @@ The Guardian Health · 2026-12-31
 ### [The food industry needs its own tobacco moment \| Letters](https://www.theguardian.com/business/2026/dec/31/the-food-industry-needs-its-own-tobacco-moment)
 The Guardian Health · 2026-12-31
 
-*Initial headlines from publisher RSS feeds. Daily AI summaries will replace this section after `OPENAI_API_KEY` is configured.*
+*Initial headlines from publisher RSS feeds. Daily AI summaries will replace this section after `OPENROUTER_API_KEY` is configured.*
 
 <!-- NEWS-DIGEST:END -->
 
